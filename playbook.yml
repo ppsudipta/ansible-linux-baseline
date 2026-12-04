@@ -1,0 +1,30 @@
+---
+- name: Baseline Linux Host Configuration
+  hosts: app_servers
+  become: true
+
+  vars:
+    baseline_packages:
+      - curl
+      - vim
+      - htop
+
+  tasks:
+    - name: Update apt cache on Debian/Ubuntu hosts
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+      when: ansible_os_family == "Debian"
+
+    - name: Install baseline diagnostic packages
+      ansible.builtin.package:
+        name: "{{ baseline_packages }}"
+        state: present
+
+    - name: Write DevOps host motd banner
+      ansible.builtin.copy:
+        dest: /etc/motd
+        mode: "0644"
+        content: |
+          Managed by Ansible - Baseline Linux Host
+          Check service status with: systemctl status
