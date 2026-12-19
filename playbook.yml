@@ -2,12 +2,20 @@
 - name: Baseline Linux Host Configuration
   hosts: app_servers
   become: true
+  serial: 1
+  any_errors_fatal: true
+  pre_tasks:
+    - name: Restrict supported operating systems
+      ansible.builtin.assert:
+        that: ansible_os_family in ['Debian', 'RedHat']
+        fail_msg: Unsupported operating system family
 
   vars:
     baseline_packages:
       - curl
       - vim
-      - htop
+      - procps
+      - iproute2
 
   tasks:
     - name: Update apt cache on Debian/Ubuntu hosts
@@ -18,12 +26,14 @@
 
     - name: Install baseline diagnostic packages
       ansible.builtin.package:
-        name: "{{ baseline_packages }}"
+        name: "{{ baseline_packages if ansible_os_family == 'Debian' else ['curl', 'vim', 'procps-ng', 'iproute'] }}"
         state: present
 
     - name: Write DevOps host motd banner
       ansible.builtin.copy:
         dest: /etc/motd
+        owner: root
+        group: root
         mode: "0644"
         content: |
           Managed by Ansible - Baseline Linux Host
