@@ -1,0 +1,19 @@
+name: Ansible convergence
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  converge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install 'ansible-core~=2.18.0'
+      - run: ansible-playbook -i 'localhost,' -c local playbook.yml --syntax-check
+      - run: bash -n scripts/health-check.sh
+      - run: |
+          printf '[app_servers]\nlocalhost ansible_connection=local\n' > /tmp/inventory.ini
+          ansible-playbook -i /tmp/inventory.ini playbook.yml
+          ansible-playbook -i /tmp/inventory.ini playbook.yml | tee /tmp/converge.log
+          grep -Eq 'changed=0 .*failed=0' /tmp/converge.log
+      - run: bash scripts/health-check.sh
